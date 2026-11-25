@@ -1,0 +1,20 @@
+{
+  "tests": [
+    {"id": "test_login",          "runtime": 1.2, "covered_functions": ["auth.check_password", "auth.hash", "session.create"]},
+    {"id": "test_logout",         "runtime": 0.8, "covered_functions": ["session.destroy", "session.lookup"]},
+    {"id": "test_checkout_flow",  "runtime": 6.5, "covered_functions": ["cart.total", "cart.apply_coupon", "payment.charge", "session.lookup", "auth.check_password"]},
+    {"id": "test_cart_total",     "runtime": 0.6, "covered_functions": ["cart.total"]},
+    {"id": "test_coupon",         "runtime": 0.9, "covered_functions": ["cart.apply_coupon", "cart.total"]},
+    {"id": "test_payment_mock",   "runtime": 2.4, "covered_functions": ["payment.charge", "payment.refund"]},
+    {"id": "test_refund",         "runtime": 1.9, "covered_functions": ["payment.refund"]},
+    {"id": "test_full_e2e",       "runtime": 14.0, "covered_functions": ["auth.check_password", "auth.hash", "session.create", "session.lookup", "session.destroy", "cart.total", "cart.apply_coupon", "payment.charge", "payment.refund"]},
+    {"id": "test_profile_update", "runtime": 1.1, "covered_functions": ["profile.update", "session.lookup"]}
+  ],
+  "changed_functions": [
+    "auth.hash",
+    "cart.apply_coupon",
+    "payment.charge",
+    "session.lookup",
+    "search.rank"
+  ]
+}
