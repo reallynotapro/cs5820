@@ -58,8 +58,10 @@ distributions × 20 seeds.
 | **Greedy** | **2.2%** | **5.5%** |
 
 - The naive "run every relevant test" approach saves only ~25%, because most tests
-  touch at least one changed function. Greedy is ~5× cheaper than even a random
-  minimal cover.
+  touch at least one changed function. Greedy is 5.4× cheaper than a random cover
+  (relevant tests added in random order until everything is covered) at overlap 0,
+  but only 2.3× cheaper at overlap 1, where forced tests leave less room to
+  choose (see E5).
 - **Puzzle:** greedy costs *more* in absolute terms at high overlap (5.5% vs
   2.2%), even though E1 shows it is *closer to optimal* there. E5 explains why.
 
