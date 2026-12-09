@@ -167,6 +167,8 @@ A one-off measurement at 4,000 tests put each at roughly 6 times.
 reaches 96 to 99.5% of optimal coverage on average (worst 81%, far above the
 0.316 guarantee). $k=3$ matched the optimum in all 100 settings but took about
 70 times longer, and these instances are too small to conclude it is exact.
+The E4 chart is left out for space; it is `data/results/e4_budgeted.png` in the
+repository.
 
 **Why skew raises cost (E5, right).** A test that is the only one covering some
 changed function is *forced*: it is in every solution. As skew goes from 0 to
