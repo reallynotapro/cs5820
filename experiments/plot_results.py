@@ -56,7 +56,9 @@ def plot_e1():
 def plot_e2():
     rows = read("e2_scalability.csv")
     fig, ax = plt.subplots(figsize=(5, 3.5))
-    for col, label in [("greedy_sec", "min-cost greedy"), ("budgeted_sec", "budgeted greedy")]:
+    for col, label in [("greedy_sec", "min-cost greedy"),
+                       ("lazy_sec", "lazy min-cost greedy"),
+                       ("budgeted_sec", "budgeted greedy")]:
         xs, ys = group_mean(rows, "n_tests", col)
         ax.plot(xs, ys, "-o", label=label)
     ax.set(xscale="log", yscale="log", xlabel="number of tests",

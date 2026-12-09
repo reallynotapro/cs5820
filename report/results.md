@@ -1,7 +1,12 @@
-# Preliminary Results — Nov 30 Check-in
+# Detailed Results
 
-_Generated from `python -m experiments.run_experiments` (full run, ~53 s) and
-`python -m experiments.plot_results`. Figures are in `data/results/`._
+_Generated from `python -m experiments.run_experiments` (full run, ~35 s),
+`python -m experiments.plot_results` and `python -m experiments.summarize`,
+which prints every number quoted here. Figures are in `data/results/`._
+
+**Machine.** Intel Core i9-14900HX, Ubuntu under WSL2, CPython 3.12.3, single
+thread. Timings are from one run on this machine and are meaningful relative to
+each other; every other number is fixed by the random seeds.
 
 **Setup.** All instances are synthetic (`src/generator.py`), with random seeds
 so they can be reproduced. Exact optima come from brute force, so the experiments
@@ -24,8 +29,9 @@ them with none (E5 measures this directly).
 | Greedy vs optimal (min-cost) | Mean **5.1%** above OPT, worst **28%**; optimal in 39% of instances (E1) |
 | With redundancy pruning | Mean **0.6%** above OPT; optimal in **90%** of instances (E1) |
 | Budgeted greedy, k=1 | **96–99%** of OPT coverage on average, worst 81% (E4) |
-| Budgeted greedy, k=3 | Matched OPT in **100/100** instances (E4) |
-| Selection time | 2.3 s for 4,000 tests (E2) |
+| Budgeted greedy, k=3 | Matched OPT in **100/100** suite–budget settings (E4) |
+| Greedy vs optimal at 300 tests | At most **1.56×** OPT (median) when coverage is concentrated, by the forced-cost bound (E5) |
+| Selection time | 1.7 s for 4,000 tests; **0.05 s** with lazy greedy, same output (E2) |
 
 ## E1 — How close is min-cost greedy to optimal? (`e1_quality.png`)
 
@@ -50,12 +56,22 @@ distributions × 20 seeds.
 
 | Tests | 100 | 250 | 500 | 1000 | 2000 | 4000 |
 |---|---|---|---|---|---|---|
-| Greedy (s) | 0.0006 | 0.004 | 0.015 | 0.099 | 0.49 | 2.30 |
+| Greedy (s) | 0.0003 | 0.002 | 0.013 | 0.079 | 0.34 | 1.67 |
+| Lazy greedy (s) | 0.0001 | 0.0002 | 0.0008 | 0.003 | 0.010 | 0.051 |
+| Tests selected | 15 | 34 | 46 | 66 | 80 | 95 |
 
-- From 1,000 to 4,000 tests, time grows ~23×, i.e. roughly **n^2.3**. The
-  worst-case bound O(T·F·min(T,F)) is cubic here (F grows with n), but greedy
-  stops after selecting far fewer than min(T,F) tests, so the bound is loose.
-- Budgeted greedy (k=1) costs about the same as min-cost greedy.
+- From 1,000 to 4,000 tests, greedy's time grows ~21×, i.e. roughly **n^2.2**.
+  The worst-case bound O(T·F·min(T,F)) is cubic here (F grows with n), but the
+  number of rounds is the number of tests selected, which grows only from 66 to
+  95 while min(T,F) grows from 200 to 800. So the bound is loose in its last
+  factor.
+- **Lazy greedy selects exactly the same tests about 30× faster** at 4,000
+  tests (0.051 s vs 1.67 s). It keeps tests in a heap keyed by their last
+  computed ratio and only recomputes the top entry; this is valid because a
+  test's ratio can only fall as more functions get covered. Its growth is
+  about n^2.0. `tests/test_greedy.py` checks the selections are identical on
+  60 random instances plus tie-heavy and hand-built ones.
+- Budgeted greedy (k=1) costs about the same as eager min-cost greedy.
 - Selection time is negligible next to the test runtime it saves.
 
 ## E3 — Savings vs baselines (`e3_savings.png`)
@@ -73,7 +89,7 @@ distributions × 20 seeds.
 
 | Selection overhead (300 tests) | Greedy | Pruning greedy's answer | Reverse delete |
 |---|---|---|---|
-| Mean time | ~8 ms | ~1 ms | ~40 ms |
+| Mean time | 5–7 ms | under 1 ms | ~29 ms |
 
 - The naive "run every relevant test" approach saves only ~25%, because most tests
   touch at least one changed function. Greedy is 5.4× cheaper than a random cover
@@ -83,16 +99,19 @@ distributions × 20 seeds.
 - **Reverse delete is as good as greedy here, but slower.** Starting from the
   full suite and deleting redundant tests (most expensive first) lands within
   0.2 points of greedy at both settings, at about 5× the selection time,
-  because it must test every one of the 300 tests for redundancy. It has no
-  approximation guarantee: on the `greedy_trap` instance it deletes the one
-  test OPT uses and ends at 3.0 vs OPT 2.1 (`tests/test_greedy.py`).
-  Timings are from one machine and only meaningful relative to each other.
+  because it must test every one of the 300 tests for redundancy. Unlike
+  greedy it has no constant-factor guarantee. Take m single-function tests of
+  cost 1 and one test of cost 1.1 covering all m functions: reverse delete
+  removes the 1.1 test first (it is the most expensive and redundant) and ends
+  at cost m, against OPT = 1.1. `tests/test_greedy.py` checks the small
+  version of this on `greedy_trap` (3.0 vs OPT 2.1).
 - **Puzzle:** greedy costs *more* in absolute terms at high overlap (5.5% vs
   2.2%), even though E1 shows it is *closer to optimal* there. E5 explains why.
 
 ## E4 — Budgeted max coverage (`e4_budgeted.png`)
 
-14 tests, budgets of 5–50% of full-suite runtime, 20 seeds each (100 instances).
+14 tests, budgets of 5–50% of full-suite runtime: the same 20 suites at each of
+5 budgets, so 100 suite–budget settings.
 
 | Budget | OPT covers | k=1 mean ratio (min) | k=1 optimal | k=3 optimal |
 |---|---|---|---|---|
@@ -111,7 +130,7 @@ distributions × 20 seeds.
   3-test seeds nearly searches everything. At 20–50% they need 5–7 tests, so
   there the greedy completion is doing real work, but 14-test synthetic
   instances still say little about larger ones. k=3 is also costly: on these
-  14-test instances it takes about 80× as long as k=1 (~5 ms vs ~0.06 ms mean;
+  14-test instances it takes about 70× as long as k=1 (~5 ms vs ~0.07 ms mean;
   `k1_sec`, `k3_sec` in `e4_budgeted.csv`), and its O(T⁵·F) bound grows much
   faster. We have not measured its quality on larger instances.
 
@@ -129,7 +148,7 @@ can avoid.
 **Competing explanation.** Each test covers fewer changed functions, so more
 tests are needed.
 
-| Overlap | Median tests covering each changed fn | Fns covered by exactly 1 test | Forced cost | Greedy cost | Forced share | Changed fns per relevant test | Uncoverable |
+| Overlap | Median tests covering each coverable changed fn | Fns covered by exactly 1 test | Forced cost | Greedy cost | Forced share | Changed fns per relevant test | Uncoverable |
 |---|---|---|---|---|---|---|---|
 | 0.0 | 8.8 | 0.05 | 0.1 | 21.0 | 0% | 1.97 | 0.0 |
 | 0.5 | 7.2 | 0.7 | 2.2 | 27.8 | 7% | 1.93 | 0.05 |
@@ -164,6 +183,23 @@ tests are needed.
   overlap 1.0 to 1.5, and it shows the value of the tool reporting uncoverable
   changes.
 
+**A quality bound where brute force cannot run.** Every forced test is in every
+feasible solution, so forced cost ≤ OPT, and therefore
+greedy / OPT ≤ greedy / forced cost. This needs no exact solver, so it works at
+300 tests (`ratio_upper_bound` in `e5_overlap_diagnosis.csv`):
+
+| Overlap | Instances with a forced test | Median bound on greedy / OPT |
+|---|---|---|
+| 0.0 | 1 / 20 | 10.6 (uninformative) |
+| 0.5 | 8 / 20 | 7.2 |
+| 1.0 | 20 / 20 | 2.9 |
+| 1.5 | 20 / 20 | 1.56 |
+
+The bound is only as good as the forced share: at overlap 1.5 it certifies
+greedy within 1.56× of optimal on the median instance, while at overlap 0
+almost no test is forced and it says nothing. It is a certificate, not an
+estimate: the true ratio is probably much closer to 1, as in E1.
+
 **Takeaway.** On these synthetic instances, in heavily clustered test suites
 most of the cost is fixed by the coverage data, not by the algorithm. There the
 bigger saving comes from adding cheaper tests for rarely covered functions
@@ -175,21 +211,13 @@ rather than from a better selection algorithm.
   the instance generator, not the algorithms, was the problem:
   `random.choices` rebuilt the cumulative weight table on every draw, making
   generation roughly cubic in instance size. Precomputing `cum_weights` once
-  cut the full experiment run to ~53 s.
+  cut the full experiment run to well under a minute.
 - **Exact search limits evaluation size.** Brute force is O(2^T), so quality vs
   OPT is measured only up to ~16 tests.
 
-## Remaining work
+## Not done
 
-1. ~~Verify the E3 overlap hypothesis~~ Done (E5).
-2. Use forced cost as a **lower bound on OPT** for large instances, where brute
-   force can't run. This gives an upper bound on greedy's ratio to OPT at
-   300+ tests.
-3. ~~Time budgeted k=3 vs k=1~~ Done (E4). Still open: compare quality on larger
-   instances (against an ILP solver or a lower bound, since brute force can't scale).
-4. Try a lazy-greedy / priority-queue speedup and check whether E2's growth rate
-   drops.
-5. Optional: evaluate on a real project's coverage data (e.g. from `coverage.py`)
-   as well as synthetic instances.
-6. Write up the correctness proofs (feasibility + H(d) and ½(1−1/e) bounds) and
-   complete the report.
+- Budgeted k=3 quality on larger instances. Brute force stops at 22 tests, so
+  this needs an ILP solver or a coverage upper bound to compare against.
+- Real coverage data (for example from `coverage.py`) in addition to synthetic
+  instances.

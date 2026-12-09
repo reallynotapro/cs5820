@@ -63,12 +63,13 @@ theoretical approximation bound of the exact optimum.
 ```bash
 python -m experiments.run_experiments      # add --quick for a smoke run
 python -m experiments.plot_results
+python -m experiments.summarize            # prints every number quoted in report/
 ```
 
 Writes CSVs and figures to `data/results/`:
 
 - **E1** greedy vs OPT cost ratio as coverage overlap and cost skew vary
-- **E2** selection time vs number of tests
+- **E2** selection time vs number of tests (eager vs lazy greedy, budgeted)
 - **E3** runtime and selection overhead of greedy vs run-all / relevant-only /
   random / reverse-delete (prune the full suite) baselines
 - **E4** budgeted coverage and selection time vs budget: greedy k=1, k=3, and exact
@@ -82,7 +83,7 @@ Run a subset with e.g. `python -m experiments.run_experiments --only e3 e5`.
 src/
   model.py       Test, Instance, result types
   io_utils.py    JSON load/save
-  greedy.py      min-cost greedy + redundancy pruning
+  greedy.py      min-cost greedy (eager and lazy) + redundancy pruning
   budgeted.py    budgeted max-coverage greedy
   exact.py       brute-force optimum for both variants
   baseline.py    run-all, relevant-only, random
@@ -93,6 +94,7 @@ experiments/     evaluation + plotting
 report/          written report
 ```
 
-## Division of labor
+## Report
 
-_TODO: fill in for each group member._
+`report/report.md` is the written report; `report/results.md` has the full
+tables behind it.

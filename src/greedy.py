@@ -25,6 +25,8 @@ There are at most min(T, F) iterations, giving O(T * F * min(T, F)).
 """
 from __future__ import annotations
 
+import heapq
+
 from .model import CoverResult, Instance
 
 
@@ -56,6 +58,53 @@ def greedy_min_cost(instance: Instance) -> CoverResult:
         covered |= best_new
         selected.append(best)
         remaining.remove(best)
+
+    return CoverResult(
+        selected=selected,
+        total_runtime=sum(t.runtime for t in selected),
+        uncovered_functions=frozenset(instance.changed_functions - covered),
+    )
+
+
+def lazy_greedy_min_cost(instance: Instance) -> CoverResult:
+    """Same selections as greedy_min_cost, with far fewer ratio evaluations.
+
+    The number of new functions a test would cover can only shrink as the cover
+    grows, so a ratio computed in an earlier round is an upper bound on the
+    test's current ratio. Keep the tests in a heap ordered by their last
+    computed ratio. Pop the top and recompute it: if that ratio was already
+    computed in this round it is exact, and since every other entry is an upper
+    bound, this test is the true best, so select it. Otherwise push it back
+    with its new, smaller ratio.
+
+    The heap key (-ratio, runtime, id) repeats the eager tie-break (cheaper
+    test, then smaller id), so the output is identical to greedy_min_cost and
+    the same H(d) guarantee holds. The worst case is no better than eager
+    greedy (every entry could be stale every round); the gain is empirical.
+    """
+    target = instance.coverable_changed()
+    covered: set = set()
+    selected = []
+    # Entry: (-ratio, runtime, id, round the ratio was computed in, test, its
+    # uncovered target functions as of that round).
+    heap = []
+    for t in instance.tests:
+        new = t.covered_functions & target
+        if new:
+            heap.append((-len(new) / t.runtime, t.runtime, t.id, 0, t, new))
+    heapq.heapify(heap)
+
+    while len(covered) < len(target):
+        _, _, _, computed_in, t, new = heapq.heappop(heap)
+        new = new - covered
+        if not new:
+            continue  # covers nothing new any more: drop it for good
+        if computed_in == len(selected):
+            covered |= new
+            selected.append(t)
+        else:
+            heapq.heappush(
+                heap, (-len(new) / t.runtime, t.runtime, t.id, len(selected), t, new))
 
     return CoverResult(
         selected=selected,

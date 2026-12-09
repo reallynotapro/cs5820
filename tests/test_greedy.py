@@ -5,7 +5,7 @@ import pytest
 from src.baseline import run_all
 from src.exact import exact_min_cost
 from src.generator import generate_instance
-from src.greedy import greedy_min_cost, remove_redundant
+from src.greedy import greedy_min_cost, lazy_greedy_min_cost, remove_redundant
 from src.model import Instance, Test
 
 
@@ -91,3 +91,24 @@ def test_feasible_and_within_hd_bound(seed):
     h_d = sum(1 / i for i in range(1, d + 1))
     assert g.total_runtime <= h_d * opt.total_runtime + 1e-9
     assert g.total_runtime >= opt.total_runtime - 1e-9
+
+
+@pytest.mark.parametrize("seed", range(30))
+@pytest.mark.parametrize("overlap, cost_dist", [(0.0, "uniform"), (1.0, "skewed")])
+def test_lazy_greedy_matches_eager_exactly(seed, overlap, cost_dist):
+    """Lazy greedy is an optimisation only: same tests, in the same order."""
+    inst = generate_instance(n_tests=80, n_functions=200, n_changed=40, density=0.05,
+                             overlap=overlap, cost_dist=cost_dist, uncoverable=0.1,
+                             seed=seed)
+    eager, lazy = greedy_min_cost(inst), lazy_greedy_min_cost(inst)
+    assert lazy.selected_ids == eager.selected_ids
+    assert lazy.uncovered_functions == eager.uncovered_functions
+
+
+def test_lazy_greedy_matches_eager_on_ties_and_fixtures(easy_instance, greedy_trap,
+                                                        with_blind_spot):
+    # Unit costs force many equal ratios, so this exercises the tie-break.
+    tied = generate_instance(n_tests=40, n_functions=60, n_changed=30, density=0.1,
+                             cost_min=1.0, cost_max=1.0, seed=7)
+    for inst in (easy_instance, greedy_trap, with_blind_spot, tied):
+        assert lazy_greedy_min_cost(inst).selected_ids == greedy_min_cost(inst).selected_ids

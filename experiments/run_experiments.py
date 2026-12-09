@@ -9,7 +9,8 @@ plot_results.py turns the CSVs into figures for the report.
 
   E1  quality vs OPT:  greedy / exact cost ratio, varying overlap and cost skew
                        (small instances, so exact search is possible)
-  E2  scalability:     selection time vs number of tests (greedy only)
+  E2  scalability:     selection time vs number of tests (greedy, lazy greedy,
+                       budgeted greedy)
   E3  savings:         greedy vs run-all, relevant-only, random, reverse delete
                        (selected runtime and selection overhead)
   E4  budgeted:        coverage vs budget and selection time, greedy(k=1),
@@ -28,7 +29,7 @@ from src.baseline import random_cover, relevant_only, run_all
 from src.budgeted import budgeted_max_coverage
 from src.exact import exact_budgeted, exact_min_cost
 from src.generator import generate_instance
-from src.greedy import greedy_min_cost, remove_redundant
+from src.greedy import greedy_min_cost, lazy_greedy_min_cost, remove_redundant
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "results"
 
@@ -77,11 +78,13 @@ def e2_scalability(seeds):
         for seed in seeds:
             inst = generate_instance(n_tests=n_tests, n_functions=2 * n_tests,
                                      n_changed=n_tests // 5, density=0.02, seed=seed)
-            _, t_g = timed(greedy_min_cost, inst)
+            g, t_g = timed(greedy_min_cost, inst)
+            _, t_l = timed(lazy_greedy_min_cost, inst)
             _, t_b = timed(budgeted_max_coverage, inst,
                            0.1 * sum(t.runtime for t in inst.tests))
             rows.append({"n_tests": n_tests, "seed": seed,
-                         "greedy_sec": t_g, "budgeted_sec": t_b})
+                         "n_selected": len(g.selected),
+                         "greedy_sec": t_g, "lazy_sec": t_l, "budgeted_sec": t_b})
     write_csv("e2_scalability.csv", rows)
 
 
@@ -155,6 +158,7 @@ def e5_overlap_diagnosis(seeds):
             hits = [len(t.covered_functions & target) for t in inst.tests]
             relevant_hits = [h for h in hits if h > 0]
             g = greedy_min_cost(inst)
+            forced_cost = sum(t.runtime for t in forced)
             rows.append({
                 "overlap": overlap, "seed": seed,
                 "coverable": len(target),
@@ -163,7 +167,10 @@ def e5_overlap_diagnosis(seeds):
                 "rare_cover_fns": sum(1 for n in counts if n <= 2),
                 "median_coverers": counts[len(counts) // 2] if counts else 0,
                 "forced_tests": len(forced),
-                "forced_cost": sum(t.runtime for t in forced),
+                "forced_cost": forced_cost,
+                # Forced tests are in every cover, so forced_cost <= OPT and
+                # greedy / forced_cost is an upper bound on greedy / OPT.
+                "ratio_upper_bound": g.total_runtime / forced_cost if forced_cost else "",
                 "mean_target_hits_per_relevant_test":
                     sum(relevant_hits) / len(relevant_hits) if relevant_hits else 0,
                 "greedy_cost": g.total_runtime,
