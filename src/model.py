@@ -1,7 +1,18 @@
 """Core data types shared by every algorithm."""
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
+
+# Runtimes are floats, so a set of tests that exactly fills the budget can sum
+# to a hair over it (0.1 + 0.2 > 0.3). Every budget comparison goes through
+# fits() so the greedy and exact solvers agree on what is feasible.
+BUDGET_EPS = 1e-9
+
+
+def fits(cost: float, budget: float) -> bool:
+    """True if ``cost`` is within ``budget``, up to float rounding error."""
+    return cost <= budget + BUDGET_EPS
 
 
 @dataclass(frozen=True)
@@ -21,8 +32,10 @@ class Test:
     covered_functions: frozenset = field(default_factory=frozenset)
 
     def __post_init__(self) -> None:
-        if self.runtime <= 0:
-            raise ValueError(f"Test {self.id!r} must have runtime > 0, got {self.runtime}")
+        # "not (finite and > 0)" rather than "<= 0" so that NaN is rejected too.
+        if not (math.isfinite(self.runtime) and self.runtime > 0):
+            raise ValueError(
+                f"Test {self.id!r} must have a finite runtime > 0, got {self.runtime}")
 
 
 @dataclass
@@ -31,6 +44,12 @@ class Instance:
 
     tests: list
     changed_functions: frozenset
+
+    def __post_init__(self) -> None:
+        # Results are reported by test id, so ids must identify one test each.
+        ids = [t.id for t in self.tests]
+        if len(set(ids)) != len(ids):
+            raise ValueError("test ids must be unique")
 
     def coverable_changed(self) -> frozenset:
         """Changed functions covered by at least one available test.

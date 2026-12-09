@@ -1,0 +1,9 @@
+{
+  "tests": [
+    {"id": "tA", "runtime": 2.1, "covered_functions": ["f1", "f2", "f3", "f4"]},
+    {"id": "tB", "runtime": 1.0, "covered_functions": ["f1", "f2"]},
+    {"id": "tC", "runtime": 1.0, "covered_functions": ["f3"]},
+    {"id": "tD", "runtime": 1.0, "covered_functions": ["f4"]}
+  ],
+  "changed_functions": ["f1", "f2", "f3", "f4"]
+}

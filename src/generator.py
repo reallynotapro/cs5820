@@ -1,6 +1,6 @@
 """Synthetic instance generator.
 
-Knobs map directly onto the evaluation questions in the syllabus
+Knobs map directly onto the evaluation questions in the project handout
 ("how coverage overlap and unequal test costs affect results"):
 
 * n_tests, n_functions, n_changed: input size.

@@ -4,7 +4,7 @@ Usage:
     python -m experiments.run_experiments            # full run
     python -m experiments.run_experiments --quick    # fewer seeds, for a smoke test
 
-Each experiment answers one question from the syllabus. Add or edit sweeps here;
+Each experiment answers one question from the project handout. Add or edit sweeps here;
 plot_results.py turns the CSVs into figures for the report.
 
   E1  quality vs OPT:  greedy / exact cost ratio, varying overlap and cost skew
@@ -60,6 +60,7 @@ def e1_quality(seeds):
                 opt = exact_min_cost(inst)
                 rows.append({
                     "overlap": overlap, "cost_dist": cost_dist, "seed": seed,
+                    "coverable": len(inst.coverable_changed()),
                     "greedy": g.total_runtime, "greedy_pruned": p.total_runtime,
                     "opt": opt.total_runtime,
                     "ratio": g.total_runtime / opt.total_runtime if opt.total_runtime else 1.0,

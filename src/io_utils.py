@@ -18,16 +18,29 @@ from pathlib import Path
 from .model import Instance, Test
 
 
+def _names(value, what: str) -> frozenset:
+    """JSON list of function names -> frozenset.
+
+    A bare string is rejected: frozenset("abc") would silently become the three
+    "functions" a, b and c.
+    """
+    if not isinstance(value, list):
+        raise ValueError(f"{what} must be a list of function names")
+    return frozenset(str(v) for v in value)
+
+
 def instance_from_dict(data: dict) -> Instance:
-    tests = [
-        Test(
-            id=str(t["id"]),
+    tests = []
+    for t in data["tests"]:
+        tid = str(t["id"])
+        tests.append(Test(
+            id=tid,
             runtime=float(t["runtime"]),
-            covered_functions=frozenset(t.get("covered_functions", [])),
-        )
-        for t in data["tests"]
-    ]
-    return Instance(tests=tests, changed_functions=frozenset(data["changed_functions"]))
+            covered_functions=_names(t.get("covered_functions", []),
+                                     f"covered_functions of test {tid!r}"),
+        ))
+    return Instance(tests=tests,
+                    changed_functions=_names(data["changed_functions"], "changed_functions"))
 
 
 def instance_to_dict(instance: Instance) -> dict:

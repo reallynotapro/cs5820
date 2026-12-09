@@ -30,7 +30,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
-from .model import BudgetResult, Instance
+from .model import BudgetResult, Instance, fits
 
 
 def _greedy_from(instance: Instance, budget: float, target: set, start: tuple):
@@ -47,7 +47,7 @@ def _greedy_from(instance: Instance, budget: float, target: set, start: tuple):
         best_ratio = -1.0
         best_new: set = set()
         for t in remaining:
-            if cost + t.runtime > budget:
+            if not fits(cost + t.runtime, budget):
                 continue
             new = (t.covered_functions & target) - covered
             if not new:
@@ -86,7 +86,7 @@ def budgeted_max_coverage(
     # Candidate starting sets: all feasible subsets of size 1..enumerate_k.
     for k in range(1, enumerate_k + 1):
         for start in combinations(instance.tests, k):
-            if sum(t.runtime for t in start) > budget:
+            if not fits(sum(t.runtime for t in start), budget):
                 continue
             if enumerate_k == 1:
                 # Best-single-test candidate: do NOT extend it greedily, to

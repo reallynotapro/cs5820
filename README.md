@@ -30,6 +30,7 @@ pip install -r requirements.txt
 python -m src.cli data/example_small.json                     # min-cost cover
 python -m src.cli data/example_small.json --exact --prune     # compare with OPT
 python -m src.cli data/example_small.json --budget 5 --exact  # budgeted mode
+python -m src.cli data/example_greedy_trap.json --exact       # greedy 3.0 vs OPT 2.1
 ```
 
 Output lists the selected tests, total runtime, and any **changed functions no

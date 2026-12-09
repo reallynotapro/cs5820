@@ -10,6 +10,9 @@ Examples::
 
     # Compare against the exact optimum (small instances only)
     python -m src.cli data/example_small.json --exact
+
+    # An instance where greedy is feasible but not optimal (3.0 vs OPT 2.1)
+    python -m src.cli data/example_greedy_trap.json --exact
 """
 from __future__ import annotations
 
@@ -18,7 +21,7 @@ import sys
 
 from .baseline import run_all
 from .budgeted import budgeted_max_coverage
-from .exact import exact_budgeted, exact_min_cost
+from .exact import MAX_EXACT_TESTS, exact_budgeted, exact_min_cost
 from .greedy import greedy_min_cost, remove_redundant
 from .io_utils import load_instance
 
@@ -36,7 +39,21 @@ def main(argv: list | None = None) -> int:
                    help="Remove redundant tests after greedy (min-cost mode)")
     args = p.parse_args(argv)
 
-    inst = load_instance(args.input)
+    # Report bad input as a one-line usage error instead of a traceback.
+    if args.budget is not None and not args.budget >= 0:
+        p.error("--budget must be a number >= 0")
+    if args.budget is not None and args.prune:
+        p.error("--prune only applies to min-cost mode (drop --budget)")
+    try:
+        inst = load_instance(args.input)
+    except KeyError as e:
+        p.error(f"{args.input}: missing field {e}")
+    except (OSError, ValueError, TypeError) as e:
+        p.error(f"{args.input}: {e}")
+    if args.exact and len(inst.tests) > MAX_EXACT_TESTS:
+        p.error(f"--exact is brute force over 2^T subsets and is limited to "
+                f"{MAX_EXACT_TESTS} tests; this instance has {len(inst.tests)}")
+
     full = run_all(inst)
     print(f"Tests: {len(inst.tests)}   Changed functions: {len(inst.changed_functions)}")
     print(f"Full suite runtime: {full.total_runtime:.3f}")
@@ -49,8 +66,8 @@ def main(argv: list | None = None) -> int:
             res = remove_redundant(res, inst)
         print("[Greedy min-cost cover]")
         print(f"  Selected tests : {_fmt(res.selected_ids)}")
-        print(f"  Total runtime  : {res.total_runtime:.3f} "
-              f"({100 * res.total_runtime / full.total_runtime:.1f}% of full suite)")
+        pct = 100 * res.total_runtime / full.total_runtime if full.total_runtime else 0.0
+        print(f"  Total runtime  : {res.total_runtime:.3f} ({pct:.1f}% of full suite)")
         print(f"  Uncovered      : {_fmt(sorted(res.uncovered_functions))}")
         if args.exact:
             opt = exact_min_cost(inst)

@@ -1,7 +1,7 @@
 """Exact (brute-force) solvers, used as ground truth on small instances.
 
-Both enumerate all 2^T subsets of tests, so they are only practical for roughly
-T <= 20. Their purpose is to measure the greedy algorithms' empirical
+Both enumerate all 2^T subsets of tests, so they are only practical for small T
+and refuse instances with more than MAX_EXACT_TESTS tests. Their purpose is to measure the greedy algorithms' empirical
 approximation ratio, not to be used on real suites.
 
 Complexity: O(2^T * T * F).
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from itertools import combinations
 
-from .model import BudgetResult, CoverResult, Instance
+from .model import BudgetResult, CoverResult, Instance, fits
 
 MAX_EXACT_TESTS = 22
 
@@ -57,7 +57,7 @@ def exact_budgeted(instance: Instance, budget: float) -> BudgetResult:
     for r in range(len(instance.tests) + 1):
         for combo in combinations(instance.tests, r):
             cost = sum(t.runtime for t in combo)
-            if cost > budget:
+            if not fits(cost, budget):
                 continue
             cov: set = set()
             for t in combo:

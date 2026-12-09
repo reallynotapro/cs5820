@@ -5,6 +5,7 @@ import pytest
 from src.exact import exact_min_cost
 from src.generator import generate_instance
 from src.greedy import greedy_min_cost, remove_redundant
+from src.model import Instance, Test
 
 
 def covers_target(result, instance):
@@ -40,6 +41,17 @@ def test_no_changed_functions_selects_nothing(easy_instance):
     easy_instance.changed_functions = frozenset()
     res = greedy_min_cost(easy_instance)
     assert res.selected == [] and res.total_runtime == 0
+
+
+def test_remove_redundant_drops_superseded_test():
+    """Greedy picks 'early' first (ratio 2 vs 1.5), then needs 'later' for c."""
+    inst = Instance(tests=[Test("early", 1.0, frozenset({"a", "b"})),
+                           Test("later", 2.0, frozenset({"a", "b", "c"}))],
+                    changed_functions=frozenset("abc"))
+    g = greedy_min_cost(inst)
+    assert g.selected_ids == ["early", "later"] and g.total_runtime == pytest.approx(3.0)
+    p = remove_redundant(g, inst)
+    assert p.selected_ids == ["later"] and p.total_runtime == pytest.approx(2.0)
 
 
 def test_remove_redundant_never_worse_and_stays_feasible():
