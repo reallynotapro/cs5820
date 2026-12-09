@@ -5,15 +5,16 @@ CS 5820 course project. Repository: <https://github.com/reallynotapro/cs5820>. N
 ## 1. Introduction
 
 Running a whole regression suite after every change is slow, and most changes
-touch only a few functions. The tool takes a table of which tests cover which
+touch only a few functions. Our tool takes a table of which tests cover which
 functions, each test's execution time, and the list of changed functions. It
 outputs the tests to run, their total execution time, and every changed function
 that no available test covers. "Covered" always means covered according to the
-supplied table; the tool does not claim that every regression is detected.
+supplied table. The tool does not claim that every regression is detected.
 
-Two versions of the problem are solved. **Min-cost cover**: run the cheapest set
-of tests that covers every changed function that can be covered. **Budgeted
-coverage**: given only $B$ seconds, cover as many changed functions as possible.
+We solve two versions of the problem. In *min-cost cover*, the goal is the
+cheapest set of tests that covers every changed function that can be covered.
+In *budgeted coverage*, only $B$ seconds are available and the goal is to cover
+as many changed functions as possible.
 
 ## 2. Implementation design
 
@@ -22,7 +23,7 @@ $n = |U|$. Each of the $T$ tests $t$ has a cost $c_t > 0$ (its runtime) and a
 set $S_t$, its covered functions restricted to $U$. Min-cost cover is weighted
 set cover: choose tests of minimum total cost whose sets have union $U$.
 Changed functions outside $U$ can never be covered, so they are reported as
-blind spots and do not make the instance infeasible. Both problems are NP-hard:
+uncoverable and do not make the instance infeasible. Both problems are NP-hard:
 with unit costs they are set cover and maximum coverage.
 
 **Algorithms** (`src/`, Python, standard library only).
@@ -43,7 +44,7 @@ with unit costs they are set cover and maximum coverage.
   through relevant tests in random order, keeping each that covers something
   new, until $U$ is covered.
 
-**Design choices.** The target is $U$, not all changed functions, so a cover
+**Design choices.** Only the functions in $U$ have to be covered, so a cover
 always exists. Budget comparisons allow a tolerance of $10^{-9}$, because
 floating-point sums such as $0.1 + 0.2$ exceed $0.3$; the greedy and exact
 solvers apply the same rule. The guarantees in section 3 are stated for exact
@@ -60,7 +61,7 @@ at least one new function, and it stops after at most $\min(T, n)$ rounds with
 all of $U$ covered. It is not always optimal. With tests
 $A = \{f_1,\dots,f_4\}$ at cost 2.1, $B = \{f_1, f_2\}$, $C = \{f_3\}$ and
 $D = \{f_4\}$ at cost 1 each, greedy takes $B$ (ratio 2 against 1.9), then $C$
-and $D$, paying 3.0 where the optimum is 2.1.
+and $D$, for a total of 3.0 against an optimum of 2.1.
 
 **Guarantee for greedy.** Let $d = \max_t |S_t|$ and $H(d) = 1 + 1/2 + \dots + 1/d$.
 Greedy costs at most $H(d) \cdot \mathrm{OPT}$ (Chvátal, 1979). *Proof.* When
@@ -86,7 +87,8 @@ tie-break, so even ties resolve identically.
 
 **Reverse delete** is feasible but has no constant-factor guarantee. Take $m \ge 2$
 single-function tests of cost 1 and one test of cost 1.1 covering all $m$
-functions: it deletes the 1.1 test first and pays $m$ against an optimum of 1.1.
+functions: it deletes the 1.1 test first and ends with cost $m$ against an
+optimum of 1.1.
 
 **Budgeted coverage.** Every algorithm adds a test only if it fits, so the
 total stays within $B$ (up to the $10^{-9}$ tolerance). Ratio greedy alone has
@@ -97,7 +99,7 @@ better of greedy and the best single test covers at least
 $\tfrac12(1 - 1/e) \approx 0.316$ of the optimum. Taking the better of the
 best feasible set of at most two tests and greedy restarted from every feasible
 seed of three tests covers at least $(1 - 1/e) \approx 0.632$ (Khuller, Moss
-and Naor, 1999; cited, not re-proved here). Our $k=3$ variant extends the
+and Naor, 1999; we cite this result without re-proving it). Our $k=3$ variant extends the
 one- and two-test sets greedily as well, which can only add coverage, so the
 bound carries over. It is
 still not exact: with four disjoint two-function tests at cost 1, a 0.25-cost
@@ -105,7 +107,7 @@ test covering one function of each, and $B = 4$, it covers 7 of 8 functions.
 
 **Complexity.** $T$ tests, $n = |U|$, $m$ the largest number of functions any
 one test covers, $N$ the total input size, and $s$ the number of tests
-selected. Building $U$ and the blind-spot list reads the input once, $O(N)$;
+selected. Building $U$ and the list of uncoverable functions reads the input once, $O(N)$;
 space is $O(N)$. The table gives the selection work on top of that.
 
 | Algorithm | Time |
@@ -131,8 +133,8 @@ i9-14900HX, Ubuntu under WSL2, CPython 3.12.3, one thread.
 
 **Quality against the optimum (E1, left).** On 160 instances of 16 tests,
 greedy averages 5.1% above optimal (worst 28%) and is optimal on 62. With
-pruning it averages 0.6% above and is optimal on 144. Skewed costs hurt
-slightly (7 to 8% above optimal against 5 to 6% at low skew). Greedy is
+pruning it averages 0.6% above and is optimal on 144. Skewed costs make greedy
+slightly worse (7 to 8% above optimal against 5 to 6% at low skew). Greedy is
 closest to optimal at the highest skew (2 to 3% above), but those instances are
 also smaller (9.75 coverable functions against 16.4), so the comparison mixes
 two effects.
@@ -174,29 +176,31 @@ has any forced test, so there is no useful bound.
 
 ## 5. Challenges and takeaways
 
-- **The generator, not the algorithms, was the bottleneck.** The first full run
-  took over ten minutes because weighted sampling rebuilt its cumulative table
-  on every draw. Precomputing it brought the run under a minute.
-- **Floating point broke feasibility.** Tests summing exactly to the budget were
-  rejected, and greedy and exact disagreed on the same instance, until both
-  used one shared tolerance.
-- **A knob is not the quantity it is named after.** The "overlap" parameter
-  turned out to shrink the coverable target and create forced tests. Measuring
-  what it changes (E5) corrected an early explanation.
-- **Tests can pass for the wrong reason.** The first suite still passed with
-  pruning or seeding disabled, so instances where each one matters were added.
+- The slowest part of the first full experiment run was the instance generator.
+  The run took over ten minutes because weighted sampling rebuilt its cumulative
+  table on every draw. Precomputing the table brought it under a minute.
+- Floating-point rounding gave wrong answers at the budget boundary. Tests whose
+  runtimes summed exactly to the budget were rejected, and greedy and the exact
+  solver disagreed on the same instance until both used one shared tolerance.
+- The "overlap" parameter did not behave the way its name suggests. Raising it
+  shrinks the coverable target and creates forced tests. We found this by
+  measuring both directly (E5), which replaced our earlier explanation of why
+  cost rises with skew.
+- Our first test suite still passed with pruning or seeding disabled, so we
+  added instances where each of them changes the answer.
 
-The main takeaway is that the worst-case bounds are loose in practice: greedy
-with pruning is within 1% of optimal on average, and where it costs more, most
-of that cost is fixed by the coverage data and not by the algorithm.
+The worst-case bounds were loose on our instances. Greedy with pruning averaged
+0.6% above optimal, and at the highest skew 63% of greedy's cost is forced
+tests, which every solution has to include.
 
 ## 6. Conclusion
 
-The tool selects 2 to 6% of full-suite runtime on average while covering every coverable
-change, reports blind spots, and comes with guarantees that are proved above
-and checked against brute force in the test suite. Limitations: the data is
-synthetic, coverage is static, and exact comparison stops at 22 tests. Real
-coverage data and an integer-programming baseline are the natural next steps.
+On 300-test suites the selected tests take 2 to 6% of full-suite runtime on
+average and cover every coverable changed function. The tool also reports the
+changed functions that no test covers. The guarantees are proved in section 3
+and checked against brute force in the test suite. The limitations are that the
+data is synthetic, coverage is static, and exact comparison stops at 22 tests.
+The next steps would be real coverage data and an integer-programming baseline.
 
 ## 7. Individual contributions
 
