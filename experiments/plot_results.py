@@ -77,7 +77,7 @@ def plot_e3():
         sub = [r for r in rows if r["overlap"] == ov]
         vals = [mean(float(r[m]) for r in sub) for m in methods]
         ax.bar([j + i * width for j in range(len(methods))], vals, width,
-               label=f"overlap={ov}")
+               label=f"skew={ov}")
     ax.set_xticks([j + width / 2 for j in range(len(methods))], methods,
                   fontsize=7, rotation=20)
     # Log scale: run_all is ~40x greedy, which would flatten the bars we compare.
@@ -117,8 +117,8 @@ def plot_e5():
     for i, (t, u) in enumerate(zip(total, uncov)):
         ax.text(i, t + 1, f"{u:.0f} uncov.", ha="center", fontsize=7)
     ax.set(xlabel="popularity skew (overlap knob)", ylabel="mean greedy runtime",
-           title="E5: forced tests drive cost at high overlap",
-           ylim=(0, max(total) * 1.15))
+           title="E5: forced tests drive cost at high skew",
+           ylim=(0, max(total) * 1.3))
     ax.legend(fontsize=7, loc="upper left")
     save(fig, "e5_overlap_diagnosis.png")
 

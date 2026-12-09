@@ -97,4 +97,10 @@ report/          written report
 ## Report
 
 `report/report.md` is the written report; `report/results.md` has the full
-tables behind it.
+tables behind it. To build the PDF (needs pandoc and XeLaTeX):
+
+```bash
+cd report && pandoc report.md -o report.pdf --pdf-engine=xelatex \
+  -V geometry:margin=1in -V fontsize=11pt -V colorlinks=true \
+  -V header-includes='\setkeys{Gin}{width=0.48\linewidth}'
+```
