@@ -210,8 +210,8 @@ The next steps would be real coverage data and an integer-programming baseline.
 
 The initial implementation (the problem model, the greedy, budgeted and exact
 algorithms, the generator, the first test suite and experiments E1 to E5,
-committed by wc739) was developed jointly by both members. The later work was
-done by sg2636: the bug fixes and input validation, the strengthened tests,
+committed by Welford) was developed jointly by both members. The later work was
+done by Sahas: the bug fixes and input validation, the strengthened tests,
 lazy greedy, the reverse-delete and timing comparisons, the forced-cost bound,
 the rerun of all experiments, and this report.
 
