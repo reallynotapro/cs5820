@@ -39,13 +39,16 @@ with unit costs they are set cover and maximum coverage.
   three tests ($k=3$).
 - *Exact*: enumerate all $2^T$ subsets. This is the ground truth for
   measuring quality, limited to $T \le 22$.
-- *Baselines*: run everything; run every test touching a changed function; add
-  relevant tests in random order until $U$ is covered.
+- *Baselines*: run everything; run every test touching a changed function; go
+  through relevant tests in random order, keeping each that covers something
+  new, until $U$ is covered.
 
-**Design choices.** Sets are restricted to $U$ up front, so feasibility is
-guaranteed by construction. Budget comparisons allow a tolerance of $10^{-9}$,
-because floating-point sums such as $0.1 + 0.2$ exceed $0.3$; the greedy and
-exact solvers share this rule so they agree on what fits. Input is validated
+**Design choices.** The target is $U$, not all changed functions, so a cover
+always exists. Budget comparisons allow a tolerance of $10^{-9}$, because
+floating-point sums such as $0.1 + 0.2$ exceed $0.3$; the greedy and exact
+solvers apply the same rule. The guarantees in section 3 are stated for exact
+arithmetic and hold for ordinary runtimes; costs at the limits of floating
+point (around $10^{\pm 300}$) are out of scope. Input is validated
 (positive finite runtimes, unique test ids, lists of names), and the command
 line reports bad input as a one-line error.
 
@@ -81,7 +84,7 @@ stored ratios; when the top entry's ratio is up to date, it beats every other
 test's upper bound and is therefore the true best. The queue key repeats the
 tie-break, so even ties resolve identically.
 
-**Reverse delete** is feasible but has no constant-factor guarantee. Take $m$
+**Reverse delete** is feasible but has no constant-factor guarantee. Take $m \ge 2$
 single-function tests of cost 1 and one test of cost 1.1 covering all $m$
 functions: it deletes the 1.1 test first and pays $m$ against an optimum of 1.1.
 
@@ -91,16 +94,19 @@ no guarantee: with budget $M$, a test covering $M$ functions at cost $M$ and a
 single-function test at cost 0.5, it takes the small test (ratio 2 against 1)
 and can no longer afford the large one, covering 1 instead of $M$. Taking the
 better of greedy and the best single test covers at least
-$\tfrac12(1 - 1/e) \approx 0.316$ of the optimum, and greedy restarted from
-every feasible seed of three tests covers at least $(1 - 1/e) \approx 0.632$
-(Khuller, Moss and Naor, 1999). Our $k=3$ variant also extends the smaller
-seeds greedily, which can only add coverage, so the bound carries over. It is
+$\tfrac12(1 - 1/e) \approx 0.316$ of the optimum. Taking the better of the
+best feasible set of at most two tests and greedy restarted from every feasible
+seed of three tests covers at least $(1 - 1/e) \approx 0.632$ (Khuller, Moss
+and Naor, 1999; cited, not re-proved here). Our $k=3$ variant extends the
+one- and two-test sets greedily as well, which can only add coverage, so the
+bound carries over. It is
 still not exact: with four disjoint two-function tests at cost 1, a 0.25-cost
 test covering one function of each, and $B = 4$, it covers 7 of 8 functions.
 
 **Complexity.** $T$ tests, $n = |U|$, $m$ the largest number of functions any
-one test covers, $N$ the total size of the coverage table, and $s$ the number
-of tests selected. Building $U$ reads the table once, $O(N)$; space is $O(N)$.
+one test covers, $N$ the total input size, and $s$ the number of tests
+selected. Building $U$ and the blind-spot list reads the input once, $O(N)$;
+space is $O(N)$. The table gives the selection work on top of that.
 
 | Algorithm | Time |
 |---|---|
@@ -118,7 +124,7 @@ costs, and a *popularity skew* exponent that concentrates tests on a few "hot"
 functions. Changed functions are sampled uniformly, so higher skew leaves the
 typical changed function with fewer covering tests. Machine: Intel Core
 i9-14900HX, Ubuntu under WSL2, CPython 3.12.3, one thread.
-`python -m experiments.summarize` prints every number below;
+`python -m experiments.summarize` prints every number below unless noted;
 `report/results.md` has the full tables.
 
 ![](../data/results/e1_quality.png) ![](../data/results/e3_savings.png)
@@ -126,9 +132,10 @@ i9-14900HX, Ubuntu under WSL2, CPython 3.12.3, one thread.
 **Quality against the optimum (E1, left).** On 160 instances of 16 tests,
 greedy averages 5.1% above optimal (worst 28%) and is optimal on 62. With
 pruning it averages 0.6% above and is optimal on 144. Skewed costs hurt
-slightly (7 to 8% above optimal against 5 to 6% at low skew). Greedy gets
-closer to optimal as skew rises, but the instances also shrink (16.4 to 9.75
-coverable functions), so part of that trend is simply fewer decisions.
+slightly (7 to 8% above optimal against 5 to 6% at low skew). Greedy is
+closest to optimal at the highest skew (2 to 3% above), but those instances are
+also smaller (9.75 coverable functions against 16.4), so the comparison mixes
+two effects.
 
 **Savings and selection overhead (E3, right; 300 tests, log scale).**
 
@@ -162,8 +169,8 @@ changed function is *forced*: it is in every solution. As skew goes from 0 to
 1.5, forced tests grow from 0% to 63% of greedy's cost, and uncoverable changed
 functions from 0 to 14 of 50. Forced cost is a lower bound on the optimum, so
 greedy divided by forced cost bounds greedy's ratio where brute force cannot
-run: at skew 1.5 the median bound is 1.56. At skew 0 almost no test is forced
-and the bound says nothing.
+run: at skew 1.5 the median bound is 1.56. At skew 0 only 1 of 20 instances
+has any forced test, so there is no useful bound.
 
 ## 5. Challenges and takeaways
 
@@ -185,7 +192,7 @@ of that cost is fixed by the coverage data and not by the algorithm.
 
 ## 6. Conclusion
 
-The tool selects 2 to 6% of full-suite runtime while covering every coverable
+The tool selects 2 to 6% of full-suite runtime on average while covering every coverable
 change, reports blind spots, and comes with guarantees that are proved above
 and checked against brute force in the test suite. Limitations: the data is
 synthetic, coverage is static, and exact comparison stops at 22 tests. Real

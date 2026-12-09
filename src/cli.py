@@ -48,7 +48,7 @@ def main(argv: list | None = None) -> int:
         inst = load_instance(args.input)
     except KeyError as e:
         p.error(f"{args.input}: missing field {e}")
-    except (OSError, ValueError, TypeError) as e:
+    except (OSError, ValueError, TypeError, OverflowError) as e:
         p.error(f"{args.input}: {e}")
     if args.exact and len(inst.tests) > MAX_EXACT_TESTS:
         p.error(f"--exact is brute force over 2^T subsets and is limited to "
