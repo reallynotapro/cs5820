@@ -114,8 +114,10 @@ space is $O(N)$. The table gives the selection work on top of that.
 |---|---|
 | Greedy | $O(s \cdot T \cdot n)$, with $s \le \min(T, n)$ |
 | Lazy greedy | same worst case, times $\log T$; far fewer evaluations in practice |
-| Pruning $s$ tests / reverse delete | $O(s^2 m)$ / $O(T^2 m)$ |
-| Budgeted greedy, $k=1$ / $k=3$ | $O(T^2 n)$ / $O(T^3) \cdot O(T^2 n) = O(T^5 n)$ |
+| Pruning $s$ tests | $O(s^2 m)$ |
+| Reverse delete | $O(T^2 m)$ |
+| Budgeted greedy, $k=1$ | $O(T^2 n)$ |
+| Budgeted greedy, $k=3$ | $O(T^3) \cdot O(T^2 n) = O(T^5 n)$ |
 | Exact | $O(2^T \cdot T \cdot m)$ |
 
 ## 4. Evaluation and results
