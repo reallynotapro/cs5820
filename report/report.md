@@ -1,6 +1,6 @@
 # Regression Test Suite Optimizer
 
-CS 5820 course project. Repository: <https://github.com/reallynotapro/cs5820>. NetID: **[CONFIRM: add NetID]**
+CS 5820 course project. Repository: <https://github.com/reallynotapro/cs5820>. NetIDs: sg2636, wc739
 
 ## 1. Introduction
 
@@ -200,10 +200,12 @@ coverage data and an integer-programming baseline are the natural next steps.
 
 ## 7. Individual contributions
 
-**[CONFIRM: this section assumes a single-author project; edit if not.]** The
-project was completed by one student, who is responsible for all parts: the
-problem model, the algorithms and their analysis, the tests, the experiments,
-and this report.
+The initial implementation (the problem model, the greedy, budgeted and exact
+algorithms, the generator, the first test suite and experiments E1 to E5,
+committed by wc739) was developed jointly by both members. The later work was
+done by sg2636: the bug fixes and input validation, the strengthened tests,
+lazy greedy, the reverse-delete and timing comparisons, the forced-cost bound,
+the rerun of all experiments, and this report.
 
 ## 8. AI usage disclosure
 
@@ -212,8 +214,7 @@ in this project. In the final phase they reviewed the code against the project
 handout, found and fixed bugs (the budget rounding error, input validation,
 command-line crashes), strengthened the tests, added lazy greedy, the
 reverse-delete comparison, the timing measurements and the forced-cost bound,
-reran the experiments, and drafted this report. **[CONFIRM: describe how AI
-tools were used for the initial implementation.]**
+reran the experiments, and drafted this report.
 
 ## References
 
