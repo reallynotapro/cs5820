@@ -147,7 +147,10 @@ time, and without greedy's guarantee.
 **Scalability (E2, left).** At 4,000 tests greedy takes 1.67 s, growing roughly
 as $T^{2.2}$. The bound above is cubic for this sweep, but its factor $s$ grows
 only from 66 to 95 selected tests while $\min(T, n)$ grows from 200 to 800.
-Lazy greedy selects the identical tests in 0.051 s, about 30 times faster.
+Lazy greedy selects the identical tests in 0.051 s, about 30 times faster. The
+gain has two sources: it restricts each test's set to $U$ once where the plain
+version redoes that every round, and it re-evaluates only the top of the queue.
+A one-off measurement at 4,000 tests put each at roughly 6 times.
 
 **Budgeted coverage (E4).** On 20 suites of 14 tests at five budgets, $k=1$
 reaches 96 to 99.5% of optimal coverage on average (worst 81%, far above the

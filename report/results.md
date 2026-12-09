@@ -68,7 +68,11 @@ distributions × 20 seeds.
 - **Lazy greedy selects exactly the same tests about 30× faster** at 4,000
   tests (0.051 s vs 1.67 s). It keeps tests in a heap keyed by their last
   computed ratio and only recomputes the top entry; this is valid because a
-  test's ratio can only fall as more functions get covered. Its growth is
+  test's ratio can only fall as more functions get covered. The speedup has two
+  sources: lazy greedy restricts each test's set to the changed functions once,
+  where eager greedy redoes that intersection every round, and it evaluates far
+  fewer ratios. A one-off measurement at 4,000 tests (not part of the scripted
+  experiments) put each at roughly 6×. Its growth is
   about n^2.0. `tests/test_greedy.py` checks the selections are identical on
   60 random instances plus tie-heavy and hand-built ones.
 - Budgeted greedy (k=1) costs about the same as eager min-cost greedy.
@@ -205,7 +209,7 @@ most of the cost is fixed by the coverage data, not by the algorithm. There the
 bigger saving comes from adding cheaper tests for rarely covered functions
 rather than from a better selection algorithm.
 
-## Challenges so far
+## Challenges
 
 - **Generator bottleneck.** The first full run took >10 min. Profiling showed
   the instance generator, not the algorithms, was the problem:
