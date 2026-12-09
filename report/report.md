@@ -1,9 +1,13 @@
 # Regression Test Suite Optimizer — Project Report
 
-_CS 5820 · Group members: TODO_
+_CS 5820 · Repository: https://github.com/reallynotapro/cs5820 · NetIDs: TODO_
 
 > Target length: 3–5 pages. Each section below maps to a required item in the
 > project outline. Replace the TODO notes with your own writing.
+>
+> The final-report announcement also requires: the project link and all NetIDs
+> at the top (above), challenges and takeaways, a conclusion, individual
+> contributions, and an AI usage disclosure (sections 6–8).
 
 ## 1. Problem
 
@@ -61,7 +65,10 @@ Distinguish **feasibility** from **optimality** (required by the outline).
 | Budgeted greedy (k=3) | O(T³·T²·F) = O(T⁵·F) |
 | Exact | O(2^T·T·F) |
 
-T = number of tests, F = number of coverable changed functions. TODO: discuss
+T = number of tests, F = number of coverable changed functions. These bounds
+are for the selection loops; building the target first reads the whole coverage
+table once, and pruning and exact min-cost union the *full* coverage sets, so
+for those two F is the largest number of functions any test covers. TODO: discuss
 space usage and whether a priority-queue / lazy-greedy speedup applies.
 
 ## 5. Empirical results
@@ -77,14 +84,20 @@ TODO: insert figures from `data/results/` and discuss each.
 
 State the experimental setup: instance parameters, number of seeds, hardware.
 
-## 6. Limitations and future work
+## 6. Challenges, takeaways, and conclusion
 
-TODO: synthetic data; static coverage; no test flakiness / dependency modeling;
-possible ILP solver for exact results on larger instances.
+TODO: challenges (see "Challenges so far" in `preliminary_results.md`) and the
+main takeaway. Limitations: synthetic data; static coverage; no test
+flakiness / dependency modeling; possible ILP solver for exact results on
+larger instances.
 
-## 7. Division of labor
+## 7. Individual contributions
 
 TODO: who did what.
+
+## 8. AI usage disclosure
+
+TODO: which AI tools were used, and for what.
 
 ## References
 
