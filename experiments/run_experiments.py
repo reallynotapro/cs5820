@@ -10,8 +10,10 @@ plot_results.py turns the CSVs into figures for the report.
   E1  quality vs OPT:  greedy / exact cost ratio, varying overlap and cost skew
                        (small instances, so exact search is possible)
   E2  scalability:     selection time vs number of tests (greedy only)
-  E3  savings:         greedy vs run-all vs relevant-only vs random runtime
-  E4  budgeted:        coverage vs budget, greedy(k=1), greedy(k=3), exact
+  E3  savings:         greedy vs run-all, relevant-only, random, reverse delete
+                       (selected runtime and selection overhead)
+  E4  budgeted:        coverage vs budget and selection time, greedy(k=1),
+                       greedy(k=3), exact
   E5  overlap diagnosis: why high overlap raises greedy's absolute cost
                        (rarely covered functions, forced tests, hits per test)
 """
@@ -90,12 +92,20 @@ def e3_savings(seeds):
             inst = generate_instance(n_tests=300, n_functions=1000, n_changed=50,
                                      density=0.03, overlap=overlap,
                                      cost_dist="skewed", seed=seed)
-            full = run_all(inst).total_runtime
+            full = run_all(inst)
+            g, t_g = timed(greedy_min_cost, inst)
+            p, t_p = timed(remove_redundant, g, inst)
+            # Reverse delete: start from the full suite and drop redundant
+            # tests, most expensive first (no greedy step at all).
+            rd, t_rd = timed(remove_redundant, full, inst)
             rows.append({
-                "overlap": overlap, "seed": seed, "run_all": full,
+                "overlap": overlap, "seed": seed, "run_all": full.total_runtime,
                 "relevant_only": relevant_only(inst).total_runtime,
                 "random": random_cover(inst, seed=seed).total_runtime,
-                "greedy": greedy_min_cost(inst).total_runtime,
+                "greedy": g.total_runtime,
+                "greedy_pruned": p.total_runtime,
+                "reverse_delete": rd.total_runtime,
+                "greedy_sec": t_g, "prune_sec": t_p, "reverse_delete_sec": t_rd,
             })
     write_csv("e3_savings.csv", rows)
 
@@ -107,13 +117,14 @@ def e4_budgeted(seeds):
             inst = generate_instance(n_tests=14, n_functions=50, n_changed=20,
                                      density=0.12, cost_dist="skewed", seed=seed)
             budget = frac * sum(t.runtime for t in inst.tests)
-            g1 = budgeted_max_coverage(inst, budget, enumerate_k=1)
-            g3 = budgeted_max_coverage(inst, budget, enumerate_k=3)
+            g1, t1 = timed(budgeted_max_coverage, inst, budget, enumerate_k=1)
+            g3, t3 = timed(budgeted_max_coverage, inst, budget, enumerate_k=3)
             opt = exact_budgeted(inst, budget)
             rows.append({
                 "budget_frac": frac, "seed": seed, "target": opt.target_size,
                 "greedy_k1": g1.num_covered, "greedy_k3": g3.num_covered,
                 "opt": opt.num_covered,
+                "k1_sec": t1, "k3_sec": t3,
             })
     write_csv("e4_budgeted.csv", rows)
 

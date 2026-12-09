@@ -2,6 +2,7 @@ import math
 
 import pytest
 
+from src.baseline import run_all
 from src.exact import exact_min_cost
 from src.generator import generate_instance
 from src.greedy import greedy_min_cost, remove_redundant
@@ -52,6 +53,18 @@ def test_remove_redundant_drops_superseded_test():
     assert g.selected_ids == ["early", "later"] and g.total_runtime == pytest.approx(3.0)
     p = remove_redundant(g, inst)
     assert p.selected_ids == ["later"] and p.total_runtime == pytest.approx(2.0)
+
+
+def test_reverse_delete_from_full_suite(greedy_trap):
+    """Pruning the whole suite is a cover algorithm on its own: feasible, not optimal.
+
+    It deletes the most expensive redundant test first, which here is tA, the
+    one test OPT uses, so it ends at 3.0 like greedy (OPT is 2.1).
+    """
+    res = remove_redundant(run_all(greedy_trap), greedy_trap)
+    assert covers_target(res, greedy_trap)
+    assert set(res.selected_ids) == {"tB", "tC", "tD"}
+    assert res.total_runtime == pytest.approx(3.0)
 
 
 def test_remove_redundant_never_worse_and_stays_feasible():

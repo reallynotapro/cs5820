@@ -69,8 +69,9 @@ Writes CSVs and figures to `data/results/`:
 
 - **E1** greedy vs OPT cost ratio as coverage overlap and cost skew vary
 - **E2** selection time vs number of tests
-- **E3** runtime of greedy vs run-all / relevant-only / random baselines
-- **E4** budgeted coverage vs budget: greedy k=1, k=3, and exact
+- **E3** runtime and selection overhead of greedy vs run-all / relevant-only /
+  random / reverse-delete (prune the full suite) baselines
+- **E4** budgeted coverage and selection time vs budget: greedy k=1, k=3, and exact
 - **E5** why high coverage overlap raises cost (forced tests, rarely covered functions)
 
 Run a subset with e.g. `python -m experiments.run_experiments --only e3 e5`.

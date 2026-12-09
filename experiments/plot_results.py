@@ -47,7 +47,7 @@ def plot_e1():
             xs, ys = group_mean(rows, "overlap", col, lambda r, d=dist: r["cost_dist"] == d)
             ax.plot(xs, ys, style, label=f"{dist}, {'pruned' if 'pruned' in col else 'greedy'}")
     ax.axhline(1.0, color="gray", lw=0.8)
-    ax.set(xlabel="coverage overlap", ylabel="mean cost / OPT",
+    ax.set(xlabel="popularity skew (overlap knob)", ylabel="mean cost / OPT",
            title="E1: greedy solution quality")
     ax.legend(fontsize=7)
     save(fig, "e1_quality.png")
@@ -67,7 +67,8 @@ def plot_e2():
 
 def plot_e3():
     rows = read("e3_savings.csv")
-    methods = ["run_all", "relevant_only", "random", "greedy"]
+    methods = ["run_all", "relevant_only", "random", "reverse_delete",
+               "greedy", "greedy_pruned"]
     fig, ax = plt.subplots(figsize=(5, 3.5))
     width = 0.38
     for i, ov in enumerate(["0.0", "1.0"]):
@@ -75,8 +76,11 @@ def plot_e3():
         vals = [mean(float(r[m]) for r in sub) for m in methods]
         ax.bar([j + i * width for j in range(len(methods))], vals, width,
                label=f"overlap={ov}")
-    ax.set_xticks([j + width / 2 for j in range(len(methods))], methods)
-    ax.set(ylabel="mean selected runtime", title="E3: runtime vs baselines")
+    ax.set_xticks([j + width / 2 for j in range(len(methods))], methods,
+                  fontsize=7, rotation=20)
+    # Log scale: run_all is ~40x greedy, which would flatten the bars we compare.
+    ax.set(yscale="log", ylabel="mean selected runtime (log scale)",
+           title="E3: runtime vs baselines")
     ax.legend()
     save(fig, "e3_savings.png")
 
@@ -110,7 +114,7 @@ def plot_e5():
     ax.bar(labels, rest, bottom=forced, label="other selected tests", color="#4f81bd")
     for i, (t, u) in enumerate(zip(total, uncov)):
         ax.text(i, t + 1, f"{u:.0f} uncov.", ha="center", fontsize=7)
-    ax.set(xlabel="coverage overlap", ylabel="mean greedy runtime",
+    ax.set(xlabel="popularity skew (overlap knob)", ylabel="mean greedy runtime",
            title="E5: forced tests drive cost at high overlap",
            ylim=(0, max(total) * 1.15))
     ax.legend(fontsize=7, loc="upper left")

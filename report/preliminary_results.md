@@ -67,13 +67,26 @@ distributions × 20 seeds.
 | Run all | 100% | 100% |
 | Relevant-only (every test touching a change) | 75% | 75% |
 | Random cover | 12% | 13% |
+| Reverse delete (prune the full suite) | 2.2% | 5.3% |
 | **Greedy** | **2.2%** | **5.5%** |
+| Greedy + pruning | 2.1% | 5.3% |
+
+| Selection overhead (300 tests) | Greedy | Pruning greedy's answer | Reverse delete |
+|---|---|---|---|
+| Mean time | ~8 ms | ~1 ms | ~40 ms |
 
 - The naive "run every relevant test" approach saves only ~25%, because most tests
   touch at least one changed function. Greedy is 5.4× cheaper than a random cover
   (relevant tests added in random order until everything is covered) at overlap 0,
   but only 2.3× cheaper at overlap 1, where forced tests leave less room to
   choose (see E5).
+- **Reverse delete is as good as greedy here, but slower.** Starting from the
+  full suite and deleting redundant tests (most expensive first) lands within
+  0.2 points of greedy at both settings, at about 5× the selection time,
+  because it must test every one of the 300 tests for redundancy. It has no
+  approximation guarantee: on the `greedy_trap` instance it deletes the one
+  test OPT uses and ends at 3.0 vs OPT 2.1 (`tests/test_greedy.py`).
+  Timings are from one machine and only meaningful relative to each other.
 - **Puzzle:** greedy costs *more* in absolute terms at high overlap (5.5% vs
   2.2%), even though E1 shows it is *closer to optimal* there. E5 explains why.
 
@@ -97,8 +110,10 @@ distributions × 20 seeds.
   5–10% budgets optimal solutions usually have ≤ 3–4 tests, so enumerating
   3-test seeds nearly searches everything. At 20–50% they need 5–7 tests, so
   there the greedy completion is doing real work, but 14-test synthetic
-  instances still say little about larger ones. We have not yet measured
-  k=3's runtime (O(T⁵·F)) or its quality on larger instances.
+  instances still say little about larger ones. k=3 is also costly: on these
+  14-test instances it takes about 80× as long as k=1 (~5 ms vs ~0.06 ms mean;
+  `k1_sec`, `k3_sec` in `e4_budgeted.csv`), and its O(T⁵·F) bound grows much
+  faster. We have not measured its quality on larger instances.
 
 ## E5 — Why high overlap raises cost (`e5_overlap_diagnosis.png`)
 
@@ -170,8 +185,8 @@ rather than from a better selection algorithm.
 2. Use forced cost as a **lower bound on OPT** for large instances, where brute
    force can't run. This gives an upper bound on greedy's ratio to OPT at
    300+ tests.
-3. Time budgeted k=3 vs k=1, and compare quality on larger instances (against an
-   ILP solver or a lower bound, since brute force can't scale).
+3. ~~Time budgeted k=3 vs k=1~~ Done (E4). Still open: compare quality on larger
+   instances (against an ILP solver or a lower bound, since brute force can't scale).
 4. Try a lazy-greedy / priority-queue speedup and check whether E2's growth rate
    drops.
 5. Optional: evaluate on a real project's coverage data (e.g. from `coverage.py`)
